@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="3da6f16f-c9a1-4799-8606-94e769d341b4" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="07d872fa-0f07-4138-993c-a154ec2488fe" >
+		<db:generic-connection url="jdbc:postgresql://localhost:5432/employeedb" driverClassName="org.postgresql.Driver" user="postgres" password="Admin" />
+	</db:config>
+	<http:request-config name="HTTP_Request_config" doc:name="HTTP Request config" doc:id="4cc31dec-0fb8-4cc8-b789-fa44dac4e756" >
+		<http:request-connection host="	http://helloworldapi-frcea9.5sc6y6-4.usa-e2.cloudhub.io" />
+	</http:request-config>
+	<flow name="employeeFlow" doc:id="0752a7d8-c992-4736-acad-557b6f96bc40" >
+		<http:listener doc:name="Listener" doc:id="e24f4fd7-c123-41bd-bd8d-d1b94a9c0542" config-ref="HTTP_Listener_config" path="/employee"/>
+		<db:select doc:name="Select" doc:id="27a3a6d3-69a6-4165-93ed-1a745b4b18b8" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from employees]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="c21d8083-5508-470e-a54c-0741d63f7ddb" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getById" doc:id="742a308a-feb7-49c5-b89d-d86bfb4a8ebb" >
+		<http:listener doc:name="Listener" doc:id="95259115-aaec-4e26-b2e6-f7b51786a908" config-ref="HTTP_Listener_config" path="/getById/{id}"/>
+		<db:select doc:name="Select" doc:id="5dd3c316-b775-48be-8c6f-8de5509cfbd0" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from employees where id=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[id:attributes.uriParams.id]]]></db:input-parameters>
+		
+</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="226e08e9-faa2-41e2-8b02-ef6493ad87d6" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="employee" doc:id="3e5de864-39dc-4fb2-a518-32b88b6b2b5c" >
+		<http:listener doc:name="Listener" doc:id="e46b3208-a637-4733-87ac-d6eb89201270" config-ref="HTTP_Listener_config" path="/employee/{helloapi}"/>
+		<choice doc:name="Choice" doc:id="2a18c4fe-c9b4-4961-8652-25eff30fd85f" >
+			<when expression='#[attributes.uriParams.helloapi=="helloapi"]'>
+				<http:request doc:name="Request" doc:id="300da8d8-369a-48ac-bf40-ae9b2757de99" config-ref="HTTP_Request_config" url="https://helloworldapi-frcea9.5sc6y6-4.usa-e2.cloudhub.io/helloworld"/>
+			</when>
+			<otherwise >
+				<ee:transform doc:name="Transform Message" doc:id="b43e3ad7-7e11-4f2d-8490-4284c09bf2b2" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+"Default"]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+</mule>
